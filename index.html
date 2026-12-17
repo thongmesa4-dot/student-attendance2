@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4338ca">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="វត្តមានសិស្ស">
+    <title>ប្រព័ន្ធស្រង់វត្តមានសិស្ស (Admin & Teacher Attendance System)</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234338ca'/%3E%3Ctext x='50' y='66' font-size='54' text-anchor='middle' fill='white'%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Battambang', sans-serif;
+            background-color: #f1f5f9;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col justify-between">
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+    <!-- HEADER / NAVIGATION -->
+    <header class="bg-indigo-700 text-white shadow-md no-print">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center text-xl font-bold">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold">ប្រព័ន្ធស្រង់វត្តមានសិស្ស</h1>
+                    <p class="text-xs text-indigo-200">Admin គ្រប់គ្រងបញ្ជីសិស្សរួម • គ្រូមុខវិជ្ជាស្រង់វត្តមានភ្លាមៗ</p>
+                </div>
+            </div>
+
+            <div id="user-info-section" class="hidden flex flex-wrap items-center justify-center gap-2">
+                <span id="role-badge" class="text-xs font-bold px-2.5 py-1 rounded-lg uppercase tracking-wide"></span>
+                <span id="teacher-display-name" class="text-xs sm:text-sm font-medium bg-indigo-800 px-3 py-1.5 rounded-lg border border-indigo-600"></span>
+                <button onclick="openBackupModal()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs sm:text-sm font-bold transition border border-indigo-400/50 flex items-center gap-1.5">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> <span class="hidden md:inline">Backup/ផ្ទេរទិន្នន័យ</span>
+                </button>
+                <button onclick="handleLogout()" class="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs sm:text-sm font-bold transition shadow-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-right-from-bracket"></i> ចាកចេញ
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="max-w-7xl mx-auto px-4 py-6 w-full flex-grow">
+
+        <!-- AUTH SECTION -->
+        <section id="auth-section" class="max-w-md mx-auto bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden my-4">
+            <div class="bg-[#4638d4] p-6 text-white text-center">
+                <h2 id="auth-form-title" class="text-2xl font-bold">ចូលប្រើប្រាស់ប្រព័ន្ធ</h2>
+                <p class="text-xs text-indigo-100 mt-1.5">Admin វាយបញ្ចូលឈ្មោះសិស្សរួម • គ្រូមុខវិជ្ជាចូលស្រង់វត្តមាន</p>
+            </div>
+
+            <form onsubmit="event.preventDefault(); handleAuthSubmit();" class="p-6 space-y-4">
+                <div class="flex bg-slate-100 p-1 rounded-xl text-sm font-bold">
+                    <button type="button" id="tab-login-btn" onclick="switchAuthTab('login')" class="flex-1 py-2.5 rounded-lg bg-white text-[#4638d4] shadow-sm transition">ចូលគណនី</button>
+                    <button type="button" id="tab-register-btn" onclick="switchAuthTab('register')" class="flex-1 py-2.5 rounded-lg text-slate-600 hover:text-slate-900 transition">បង្កើតគណនីថ្មី</button>
+                </div>
+
+                <div id="register-fields" class="space-y-3 hidden">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">តួនាទីក្នុងប្រព័ន្ធ (Role)</label>
+                        <select id="reg-role" onchange="onRegRoleChange()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="teacher">គ្រូមុខវិជ្ជា (ស្រង់វត្តមានលើបញ្ជីសិស្សរួម)</option>
+                            <option value="admin">អ្នកគ្រប់គ្រង (Admin - បង្កើតថ្នាក់ & វាយឈ្មោះសិស្សរួម)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ឈ្មោះអ្នកប្រើប្រាស់</label>
+                        <input type="text" id="reg-name" placeholder="ឧ. លោកគ្រូ សុខ ជា ឬ Admin សាលា" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div id="reg-subject-wrapper">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">មុខវិជ្ជាបង្រៀន</label>
+                        <input type="text" id="reg-subject" placeholder="ឧ. គណិតវិទ្យា, រូបវិទ្យា, ភាសាខ្មែរ..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">អ៊ីមែល (Email)</label>
+                    <input type="email" id="auth-email" autocomplete="username" placeholder="example@school.edu.kh" class="w-full bg-slate-50/70 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">ពាក្យសម្ងាត់ (Password)</label>
+                    <div class="relative">
+                        <input type="password" id="auth-password" autocomplete="current-password" placeholder="••••••••" class="w-full bg-slate-50/70 border border-slate-200 rounded-xl px-4 py-3 pr-11 text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition">
+                        <button type="button" onclick="togglePasswordVisibility()" title="បង្ហាញ/លាក់ពាក្យសម្ងាត់" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-base">
+                            <i id="pwd-eye-icon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-0.5">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="remember-me-checkbox" checked class="w-4 h-4 rounded accent-blue-600 border-slate-300 cursor-pointer">
+                        <span class="text-xs font-bold text-slate-700">ចងចាំគណនី (Remember me)</span>
+                    </label>
+                    <span class="text-[11px] text-slate-400">រក្សាទុកក្នុង Browser ស្វ័យប្រវត្តិ</span>
+                </div>
+
+                <button type="submit" id="auth-submit-btn" class="w-full py-3.5 bg-[#4638d4] hover:bg-indigo-700 text-white rounded-xl font-bold text-sm shadow-md shadow-indigo-200 transition">
+                    ចូលគណនី
+                </button>
+
+                <div id="saved-accounts-section" class="pt-1 space-y-2 hidden">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-check text-[#4638d4]"></i>
+                            គណនីដែលបានរក្សាទុកលើឧបករណ៍នេះ៖
+                        </p>
+                    </div>
+                    <div id="saved-accounts-list" class="flex flex-col items-start gap-2 w-full"></div>
+                </div>
+
+                <div class="relative flex py-1.5 items-center">
+                    <div class="flex-grow border-t border-slate-200"></div>
+                    <span class="flex-shrink mx-3 text-slate-400 text-xs">ចូលសាកល្បងរហ័ស (Demo)</span>
+                    <div class="flex-grow border-t border-slate-200"></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button type="button" onclick="handleDemoLogin('admin')" class="py-2.5 px-3 bg-amber-50/70 hover:bg-amber-100/80 text-amber-800 rounded-xl font-bold text-xs transition flex items-center justify-center gap-2 border border-amber-200/80 text-center leading-snug">
+                        <i class="fa-solid fa-user-shield text-amber-600 shrink-0"></i>
+                        <span>ចូលជា Admin (វាយឈ្មោះសិស្ស)</span>
+                    </button>
+                    <button type="button" onclick="handleDemoLogin('teacher')" class="py-2.5 px-3 bg-indigo-50/70 hover:bg-indigo-100/80 text-indigo-800 rounded-xl font-bold text-xs transition flex items-center justify-center gap-2 border border-indigo-200/80 text-center leading-snug">
+                        <i class="fa-solid fa-chalkboard-user text-indigo-600 shrink-0"></i>
+                        <span>ចូលជា គ្រូមុខវិជ្ជា (ស្រង់វត្តមាន)</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- DASHBOARD SECTION -->
+        <section id="dashboard-section" class="hidden space-y-6">
+            <!-- TOP CONTROLS -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+                <div class="flex flex-wrap items-end gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">ជ្រើសរើសថ្នាក់រៀន (បញ្ជីរួម)</label>
+                        <select id="class-selector" onchange="onClassChange()" class="bg-slate-50 border border-slate-200 text-slate-800 text-sm font-bold rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 outline-none min-w-[210px]"></select>
+                    </div>
+                    <div id="admin-class-controls" class="hidden flex items-center gap-2">
+                        <button onclick="openAddClassModal()" class="px-3.5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-bold transition flex items-center gap-1.5 shadow-xs">
+                            <i class="fa-solid fa-plus"></i> បង្កើតថ្នាក់ថ្មី
+                        </button>
+                        <button onclick="deleteCurrentClass()" title="លុបថ្នាក់បច្ចុប្បន្ន" class="px-3 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-sm font-bold transition border border-rose-200">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TABS NAVIGATION -->
+                <div class="flex flex-wrap bg-slate-100 p-1.5 rounded-xl gap-1 text-xs sm:text-sm font-bold">
+                    <button onclick="switchTab('attendance')" id="nav-tab-attendance" class="px-3.5 py-2 rounded-lg bg-white text-indigo-700 shadow-sm transition">ស្រង់វត្តមាន</button>
+                    <button onclick="switchTab('students')" id="nav-tab-students" class="px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-800 transition">បញ្ជីសិស្សរួម</button>
+                    <button onclick="switchTab('monthly')" id="nav-tab-monthly" class="px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-800 transition">១ ខែ</button>
+                    <button onclick="switchTab('trimester')" id="nav-tab-trimester" class="px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-800 transition">ត្រីមាស</button>
+                    <button onclick="switchTab('semester')" id="nav-tab-semester" class="px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-800 transition">ឆមាស</button>
+                    <button onclick="switchTab('yearly')" id="nav-tab-yearly" class="px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-800 transition">ប្រចាំឆ្នាំ</button>
+                    <button onclick="switchTab('history')" id="nav-tab-history" class="px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-800 transition">ប្រវត្តិ</button>
+                </div>
+            </div>
+
+            <!-- TAB 1: ATTENDANCE TAKING -->
+            <div id="attendance-panel" class="space-y-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">កាលបរិច្ឆេទ</label>
+                            <input type="date" id="attendance-date" onchange="renderAttendanceTable()" class="bg-slate-50 border border-slate-200 text-slate-800 text-sm font-bold rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">ម៉ោងសិក្សា / មុខវិជ្ជា</label>
+                            <input type="text" id="attendance-period-custom" onchange="renderAttendanceTable()" placeholder="ឧ. ម៉ោងទី ១ (គណិតវិទ្យា)" class="bg-slate-50 border border-slate-200 text-slate-800 text-sm font-bold rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 outline-none w-64">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="markAllStatus('present')" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl text-xs font-bold border border-emerald-200 transition">
+                            <i class="fa-solid fa-check-double"></i> វត្តមានទាំងអស់
+                        </button>
+                        <button onclick="saveAttendance()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> រក្សាទុកវត្តមាន
+                        </button>
+                        <button onclick="window.print()" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-bold transition flex items-center gap-2 border border-slate-200">
+                            <i class="fa-solid fa-print"></i> បោះពុម្ព
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                        <div>
+                            <h3 id="current-class-title" class="font-bold text-slate-800 text-base">បញ្ជីស្រង់វត្តមានសិស្ស</h3>
+                            <p id="attendance-status-badge" class="text-xs text-indigo-600 font-semibold mt-0.5">កំពុងជ្រើសរើសថ្ងៃ និងម៉ោង</p>
+                        </div>
+                        <div id="summary-counters" class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                            <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200">វត្តមាន: <span id="count-present">0</span></span>
+                            <span class="px-2.5 py-1 bg-rose-50 text-rose-700 rounded-lg border border-rose-200">អវត្តមាន: <span id="count-absent">0</span></span>
+                            <span class="px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg border border-amber-200">សុំច្បាប់: <span id="count-permission">0</span></span>
+                            <span class="px-2.5 py-1 bg-purple-50 text-purple-700 rounded-lg border border-purple-200">មកយឺត: <span id="count-late">0</span></span>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/70 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4 w-16 text-center">ល.រ</th>
+                                    <th class="py-3 px-4 w-28">អត្តលេខ</th>
+                                    <th class="py-3 px-4">ឈ្មោះសិស្ស</th>
+                                    <th class="py-3 px-4 w-24 text-center">ភេទ</th>
+                                    <th class="py-3 px-4 text-center min-w-[300px]">ស្ថានភាពវត្តមាន</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: SHARED STUDENTS -->
+            <div id="students-panel" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base">បញ្ជីឈ្មោះសិស្សរួមក្នុងថ្នាក់</h3>
+                        <p class="text-xs text-slate-500">Admin ជាអ្នកវាយបញ្ចូលឈ្មោះសិស្សរួម ដើម្បីឲ្យគ្រូគ្រប់មុខវិជ្ជាប្រើប្រាស់ដូចគ្នា</p>
+                    </div>
+                    <div id="admin-student-actions" class="hidden flex flex-wrap items-center gap-2">
+                        <button onclick="openAddStudentModal()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-user-plus"></i> បន្ថែមសិស្សថ្មី
+                        </button>
+                        <button onclick="loadDemoStudents()" class="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl text-sm font-bold transition flex items-center gap-2 border border-emerald-200">
+                            <i class="fa-solid fa-users"></i> បញ្ចូលសិស្សគំរូ (១០នាក់)
+                        </button>
+                    </div>
+                    <div id="teacher-student-readonly-badge" class="hidden px-3.5 py-2 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-lock"></i> បញ្ជីឈ្មោះសិស្សរួមគ្រប់គ្រងដោយ Admin
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/70 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4 w-16 text-center">ល.រ</th>
+                                    <th class="py-3 px-4 w-32">អត្តលេខ</th>
+                                    <th class="py-3 px-4">ឈ្មោះសិស្ស</th>
+                                    <th class="py-3 px-4 w-28 text-center">ភេទ</th>
+                                    <th id="students-action-col-header" class="py-3 px-4 w-36 text-center">សកម្មភាព (Admin)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="students-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: MONTHLY REPORT -->
+            <div id="monthly-attendance-panel" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-calendar-days"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">របាយការណ៍ប្រចាំខែ</h3>
+                            <p class="text-xs text-slate-500">ជ្រើសរើសខែ ឆ្នាំ និងវិសាលភាពទិន្នន័យ</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="monthly-scope" onchange="renderSummaryReport('monthly')" class="bg-slate-50 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold rounded-xl px-3 py-2.5 outline-none">
+                            <option value="mine">វត្តមានមុខវិជ្ជារបស់ខ្ញុំ</option>
+                            <option value="all">សរុបគ្រប់មុខវិជ្ជាទាំងអស់</option>
+                        </select>
+                        <input type="month" id="monthly-picker" onchange="renderSummaryReport('monthly')" class="bg-slate-50 border border-slate-200 text-slate-800 text-sm font-bold rounded-xl px-3.5 py-2.5 outline-none">
+                        <button onclick="exportReportCSV('monthly')" class="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition flex items-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-file-excel"></i> <span class="hidden sm:inline">ទាញយក Excel</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/70 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4 w-16 text-center">ល.រ</th>
+                                    <th class="py-3 px-4 w-32">អត្តលេខ</th>
+                                    <th class="py-3 px-4">ឈ្មោះសិស្ស</th>
+                                    <th class="py-3 px-4 w-24 text-center">ភេទ</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-emerald-50 text-emerald-800">វត្តមាន</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-rose-50 text-rose-800">អវត្តមាន</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-amber-50 text-amber-800">សុំច្បាប់</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-purple-50 text-purple-800">មកយឺត</th>
+                                    <th class="py-3 px-4 w-32 text-center">ភាគរយវត្តមាន</th>
+                                </tr>
+                            </thead>
+                            <tbody id="monthly-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: TRIMESTER REPORT -->
+            <div id="trimester-attendance-panel" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-chart-pie"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">របាយការណ៍សង្ខេបប្រចាំត្រីមាស / ៤ ខែ</h3>
+                            <p class="text-xs text-slate-500">ជ្រើសរើសត្រីមាស និងឆ្នាំសិក្សា</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="trimester-scope" onchange="renderSummaryReport('trimester')" class="bg-slate-50 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold rounded-xl px-3 py-2.5 outline-none">
+                            <option value="mine">វត្តមានមុខវិជ្ជារបស់ខ្ញុំ</option>
+                            <option value="all">សរុបគ្រប់មុខវិជ្ជាទាំងអស់</option>
+                        </select>
+                        <select id="trimester-select" onchange="renderSummaryReport('trimester')" class="bg-slate-50 border border-slate-200 text-slate-800 text-sm font-bold rounded-xl px-3.5 py-2.5 outline-none">
+                            <option value="1">ត្រីមាសទី ១ (ខែ ០១ - ០៤)</option>
+                            <option value="2">ត្រីមាសទី ២ (ខែ ០៥ - ០៨)</option>
+                            <option value="3">ត្រីមាសទី ៣ (ខែ ០៩ - ១២)</option>
+                        </select>
+                        <select id="trimester-year-picker" onchange="renderSummaryReport('trimester')" class="bg-slate-50 border border-slate-200 text-slate-800 text-sm font-bold rounded-xl px-3.5 py-2.5 outline-none"></select>
+                        <button onclick="exportReportCSV('trimester')" class="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition flex items-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-file-excel"></i> <span class="hidden sm:inline">ទាញយក Excel</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/70 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4 w-16 text-center">ល.រ</th>
+                                    <th class="py-3 px-4 w-32">អត្តលេខ</th>
+                                    <th class="py-3 px-4">ឈ្មោះសិស្ស</th>
+                                    <th class="py-3 px-4 w-24 text-center">ភេទ</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-emerald-50 text-emerald-800">វត្តមាន</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-rose-50 text-rose-800">អវត្តមាន</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-amber-50 text-amber-800">សុំច្បាប់</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-purple-50 text-purple-800">មកយឺត</th>
+                                    <th class="py-3 px-4 w-32 text-center">ភាគរយ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trimester-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: SEMESTER REPORT -->
+            <div id="semester-attendance-panel" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">របាយការណ៍សង្ខេបប្រចាំឆមាស (៦ ខែ)</h3>
+                            <p class="text-xs text-slate-500">ជ្រើសរើសឆមាសទី ១ ឬទី ២ និងឆ្នាំសិក្សា</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="semester-scope" onchange="renderSummaryReport('semester')" class="bg-slate-50 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold rounded-xl px-3 py-2.5 outline-none">
+                            <option value="mine">វត្តមានមុខវិជ្ជារបស់ខ្ញុំ</option>
+                            <option value="all">សរុបគ្រប់មុខវិជ្ជាទាំងអស់</option>
+                        </select>
+                        <select id="semester-select" onchange="renderSummaryReport('semester')" class="bg-slate-50 border border-slate-200 text-slate-800 text-sm font-bold rounded-xl px-3.5 py-2.5 outline-none">
+                            <option value="1">ឆមាសទី ១ (ខែ ០១ - ០៦)</option>
+                            <option value="2">ឆមាសទី ២ (ខែ ០៧ - ១២)</option>
+                        </select>
+                        <select id="semester-year-picker" onchange="renderSummaryReport('semester')" class="bg-slate-50 border border-slate-200 text-slate-800 text-sm font-bold rounded-xl px-3.5 py-2.5 outline-none"></select>
+                        <button onclick="exportReportCSV('semester')" class="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition flex items-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-file-excel"></i> <span class="hidden sm:inline">ទាញយក Excel</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/70 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4 w-16 text-center">ល.រ</th>
+                                    <th class="py-3 px-4 w-32">អត្តលេខ</th>
+                                    <th class="py-3 px-4">ឈ្មោះសិស្ស</th>
+                                    <th class="py-3 px-4 w-24 text-center">ភេទ</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-emerald-50 text-emerald-800">វត្តមាន</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-rose-50 text-rose-800">អវត្តមាន</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-amber-50 text-amber-800">សុំច្បាប់</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-purple-50 text-purple-800">មកយឺត</th>
+                                    <th class="py-3 px-4 w-32 text-center">ភាគរយ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="semester-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 6: YEARLY REPORT -->
+            <div id="yearly-attendance-panel" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-calendar-check"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">របាយការណ៍សង្ខេបប្រចាំឆ្នាំ</h3>
+                            <p class="text-xs text-slate-500">សរុបវត្តមានពេញមួយឆ្នាំសិក្សា</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="yearly-scope" onchange="renderSummaryReport('yearly')" class="bg-slate-50 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold rounded-xl px-3 py-2.5 outline-none">
+                            <option value="mine">វត្តមានមុខវិជ្ជារបស់ខ្ញុំ</option>
+                            <option value="all">សរុបគ្រប់មុខវិជ្ជាទាំងអស់</option>
+                        </select>
+                        <select id="yearly-year-picker" onchange="renderSummaryReport('yearly')" class="bg-slate-50 border border-slate-200 text-slate-800 text-sm font-bold rounded-xl px-3.5 py-2.5 outline-none"></select>
+                        <button onclick="exportReportCSV('yearly')" class="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition flex items-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-file-excel"></i> <span class="hidden sm:inline">ទាញយក Excel</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/70 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4 w-16 text-center">ល.រ</th>
+                                    <th class="py-3 px-4 w-32">អត្តលេខ</th>
+                                    <th class="py-3 px-4">ឈ្មោះសិស្ស</th>
+                                    <th class="py-3 px-4 w-24 text-center">ភេទ</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-emerald-50 text-emerald-800">វត្តមាន</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-rose-50 text-rose-800">អវត្តមាន</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-amber-50 text-amber-800">សុំច្បាប់</th>
+                                    <th class="py-3 px-4 w-28 text-center bg-purple-50 text-purple-800">មកយឺត</th>
+                                    <th class="py-3 px-4 w-32 text-center">ភាគរយ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="yearly-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 7: HISTORY -->
+            <div id="history-panel" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <h3 class="font-bold text-slate-800 text-base">ប្រវត្តិការស្រង់វត្តមាន</h3>
+                    <p class="text-xs text-slate-500">បញ្ជីថ្ងៃ និងម៉ោងដែលបានរក្សាទុកក្នុងថ្នាក់បច្ចុប្បន្ន</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/70 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4">កាលបរិច្ឆេទ</th>
+                                    <th class="py-3 px-4">ម៉ោងសិក្សា / មុខវិជ្ជា</th>
+                                    <th class="py-3 px-4">គ្រូអ្នកស្រង់</th>
+                                    <th class="py-3 px-4 text-center">វត្តមាន / អវត្តមាន / ច្បាប់ / យឺត</th>
+                                    <th class="py-3 px-4 text-center">សកម្មភាព</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="text-center py-4 text-xs text-slate-400 no-print">
+        ប្រព័ន្ធស្រង់វត្តមានសិស្ស • បញ្ជីឈ្មោះសិស្សរួម (Shared Roster)
+    </footer>
+
+    <!-- MODALS -->
+    <!-- Add Class Modal -->
+    <div id="add-class-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="font-bold">បង្កើតថ្នាក់ថ្មី</h3>
+                <button onclick="closeModal('add-class-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ឈ្មោះថ្នាក់រៀន</label>
+                    <input type="text" id="new-class-name" placeholder="ឧ. ថ្នាក់ទី 12A" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button onclick="closeModal('add-class-modal')" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-sm font-bold">បោះបង់</button>
+                    <button onclick="createNewClass()" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-bold">បង្កើត</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Student Modal -->
+    <div id="add-student-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="font-bold">បន្ថែមសិស្សថ្មី</h3>
+                <button onclick="closeModal('add-student-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">អត្តលេខ</label>
+                    <input type="text" id="new-student-code" placeholder="ឧ. S001" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ឈ្មោះសិស្ស</label>
+                    <input type="text" id="new-student-name" placeholder="ឧ. សុខ ដារ៉ា" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ភេទ</label>
+                    <select id="new-student-gender" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="ប្រុស">ប្រុស</option>
+                        <option value="ស្រី">ស្រី</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="closeModal('add-student-modal')" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-sm font-bold">បោះបង់</button>
+                    <button onclick="addStudent()" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-bold">រក្សាទុក</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Backup / Transfer Modal -->
+    <div id="backup-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="font-bold">Backup & ផ្ទេរទិន្នន័យរវាងឧបករណ៍</h3>
+                <button onclick="closeModal('backup-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 space-y-4 text-sm">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    ដោយសារ App នេះរក្សាទុកទិន្នន័យលើ Browser ផ្ទាល់ អ្នកអាច <b>Export (ទាញយក File JSON)</b> ដើម្បីផ្ញើទៅគ្រូផ្សេង ឬឧបករណ៍ផ្សេង <b>Import</b> ចូលប្រើបញ្ជីសិស្សរួមដូចគ្នាបាន។
+                </p>
+                <div class="grid grid-cols-1 gap-2.5">
+                    <button onclick="exportBackupJSON()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-download"></i> ទាញយកទិន្នន័យ (Export JSON)
+                    </button>
+                    <label class="w-full py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl font-bold flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-upload"></i> នាំចូលទិន្នន័យ (Import JSON)
+                        <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // SHARED STORAGE KEYS (រួមសម្រាប់គ្រប់គណនីដែល Login លើឧបករណ៍នេះ)
+        // ============================================================
+        const KEYS = {
+            SHARED_DATA: 'attendance_app_shared_db_v2', // ផ្ទុក classes, students, attendance (មិន Filter តាម email ទេ)
+            USERS: 'attendance_app_users_v2',           // បញ្ជីគណនីដែលបានចុះឈ្មោះ
+            CURRENT_USER: 'attendance_app_session_v2',  // គណនីកំពុង Login
+            REMEMBERED: 'attendance_app_remembered_v2'  // គណនីចងចាំលើ Browser
+        };
+
+        let db = {
+            classes: [],      // [{ id, name }]
+            students: {},     // { [classId]: [{ id, code, name, gender }] }
+            attendance: []    // [{ id, classId, date, period, teacherEmail, teacherName, records: { [studentId]: 'present'|'absent'|'permission'|'late' } }]
+        };
+
+        let users = [];
+        let currentUser = null;
+        let currentAuthTab = 'login';
+        let currentClassId = null;
+        let currentAttendanceDraft = {}; // { studentId: status }
+
+        // ============================================================
+        // INITIALIZATION
+        // ============================================================
+        function initApp() {
+            loadSharedDB();
+            loadUsers();
+            initYearPickers();
+
+            const today = new Date();
+            document.getElementById('attendance-date').value = today.toISOString().split('T')[0];
+            document.getElementById('monthly-picker').value = today.toISOString().slice(0, 7);
+
+            const session = localStorage.getItem(KEYS.CURRENT_USER) || sessionStorage.getItem(KEYS.CURRENT_USER);
+            if (session) {
+                try {
+                    currentUser = JSON.parse(session);
+                    showDashboard();
+                } catch (e) {
+                    showAuth();
+                }
+            } else {
+                showAuth();
+            }
+            renderSavedAccounts();
+        }
+
+        function loadSharedDB() {
+            const raw = localStorage.getItem(KEYS.SHARED_DATA);
+            if (raw) {
+                try {
+                    db = JSON.parse(raw);
+                    if (!db.classes) db.classes = [];
+                    if (!db.students) db.students = {};
+                    if (!db.attendance) db.attendance = [];
+                } catch (e) {
+                    resetDefaultDB();
+                }
+            } else {
+                resetDefaultDB();
+            }
+        }
+
+        function resetDefaultDB() {
+            const defaultClassId = 'class_12a';
+            db = {
+                classes: [{ id: defaultClassId, name: 'ថ្នាក់ទី 12A' }],
+                students: {
+                    [defaultClassId]: [
+                        { id: 'stu_1', code: 'S001', name: 'សុខ ដារ៉ា', gender: 'ប្រុស' },
+                        { id: 'stu_2', code: 'S002', name: 'ចាន់ ស្រីនាង', gender: 'ស្រី' },
+                        { id: 'stu_3', code: 'S003', name: 'កែវ វិសាល', gender: 'ប្រុស' }
+                    ]
+                },
+                attendance: []
+            };
+            saveSharedDB();
+        }
+
+        function saveSharedDB() {
+            localStorage.setItem(KEYS.SHARED_DATA, JSON.stringify(db));
+        }
+
+        function loadUsers() {
+            const raw = localStorage.getItem(KEYS.USERS);
+            if (raw) {
+                try { users = JSON.parse(raw); } catch (e) { users = []; }
+            }
+            if (users.length === 0) {
+                users = [
+                    { email: 'admin@school.edu.kh', password: '123', name: 'Admin សាលា', role: 'admin', subject: 'គ្រប់គ្រងរួម' },
+                    { email: 'teacher@school.edu.kh', password: '123', name: 'លោកគ្រូ សុខ ជា', role: 'teacher', subject: 'គណិតវិទ្យា' }
+                ];
+                saveUsers();
+            }
+        }
+
+        function saveUsers() {
+            localStorage.setItem(KEYS.USERS, JSON.stringify(users));
+        }
+
+        function initYearPickers() {
+            const currentYear = new Date().getFullYear();
+            const pickers = ['trimester-year-picker', 'semester-year-picker', 'yearly-year-picker'];
+            pickers.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.innerHTML = '';
+                for (let y = currentYear + 1; y >= currentYear - 3; y--) {
+                    const opt = document.createElement('option');
+                    opt.value = y;
+                    opt.textContent = y;
+                    if (y === currentYear) opt.selected = true;
+                    el.appendChild(opt);
+                }
+            });
+        }
+
+        // ============================================================
+        // TOAST
+        // ============================================================
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-indigo-600 text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-sm font-bold flex items-center gap-2 pointer-events-auto transition-all`;
+            el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i><span>${msg}</span>`;
+            container.appendChild(el);
+            setTimeout(() => { el.remove(); }, 3200);
+        }
+
+        // ============================================================
+        // AUTH LOGIC
+        // ============================================================
+        function switchAuthTab(tab) {
+            currentAuthTab = tab;
+            const loginBtn = document.getElementById('tab-login-btn');
+            const regBtn = document.getElementById('tab-register-btn');
+            const regFields = document.getElementById('register-fields');
+            const submitBtn = document.getElementById('auth-submit-btn');
+            const title = document.getElementById('auth-form-title');
+
+            if (tab === 'login') {
+                loginBtn.className = 'flex-1 py-2.5 rounded-lg bg-white text-[#4638d4] shadow-sm transition';
+                regBtn.className = 'flex-1 py-2.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+                regFields.classList.add('hidden');
+                submitBtn.textContent = 'ចូលគណនី';
+                title.textContent = 'ចូលប្រើប្រាស់ប្រព័ន្ធ';
+            } else {
+                regBtn.className = 'flex-1 py-2.5 rounded-lg bg-white text-[#4638d4] shadow-sm transition';
+                loginBtn.className = 'flex-1 py-2.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+                regFields.classList.remove('hidden');
+                submitBtn.textContent = 'បង្កើតគណនីថ្មី';
+                title.textContent = 'ចុះឈ្មោះគណនីថ្មី';
+            }
+        }
+
+        function onRegRoleChange() {
+            const role = document.getElementById('reg-role').value;
+            document.getElementById('reg-subject-wrapper').classList.toggle('hidden', role === 'admin');
+        }
+
+        function togglePasswordVisibility() {
+            const input = document.getElementById('auth-password');
+            const icon = document.getElementById('pwd-eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        function handleAuthSubmit() {
+            const email = document.getElementById('auth-email').value.trim().toLowerCase();
+            const password = document.getElementById('auth-password').value;
+            const remember = document.getElementById('remember-me-checkbox').checked;
+
+            if (!email || !password) {
+                showToast('សូមបញ្ចូលអ៊ីមែល និងពាក្យសម្ងាត់!', 'error');
+                return;
+            }
+
+            if (currentAuthTab === 'login') {
+                const found = users.find(u => u.email === email && u.password === password);
+                if (!found) {
+                    showToast('អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ!', 'error');
+                    return;
+                }
+                loginUser(found, remember);
+            } else {
+                const role = document.getElementById('reg-role').value;
+                const name = document.getElementById('reg-name').value.trim() || email.split('@')[0];
+                const subject = role === 'admin' ? 'គ្រប់គ្រងរួម' : (document.getElementById('reg-subject').value.trim() || 'ទូទៅ');
+
+                if (users.some(u => u.email === email)) {
+                    showToast('អ៊ីមែលនេះមានរួចហើយ!', 'error');
+                    return;
+                }
+
+                const newUser = { email, password, name, role, subject };
+                users.push(newUser);
+                saveUsers();
+                showToast('បង្កើតគណនីបានជោគជ័យ!');
+                loginUser(newUser, remember);
+            }
+        }
+
+        function handleDemoLogin(role) {
+            const user = users.find(u => u.role === role) || users[0];
+            loginUser(user, true);
+        }
+
+        function loginUser(user, remember) {
+            currentUser = user;
+            if (remember) {
+                localStorage.setItem(KEYS.CURRENT_USER, JSON.stringify(user));
+                sessionStorage.removeItem(KEYS.CURRENT_USER);
+                saveRememberedAccount(user);
+            } else {
+                sessionStorage.setItem(KEYS.CURRENT_USER, JSON.stringify(user));
+                localStorage.removeItem(KEYS.CURRENT_USER);
+            }
+            showToast(`សូមស្វាគមន៍ ${user.name}!`);
+            showDashboard();
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem(KEYS.CURRENT_USER);
+            sessionStorage.removeItem(KEYS.CURRENT_USER);
+            showAuth();
+        }
+
+        function saveRememberedAccount(user) {
+            let list = [];
+            try { list = JSON.parse(localStorage.getItem(KEYS.REMEMBERED) || '[]'); } catch (e) {}
+            list = list.filter(a => a.email !== user.email);
+            list.unshift({ email: user.email, name: user.name, role: user.role, subject: user.subject });
+            localStorage.setItem(KEYS.REMEMBERED, JSON.stringify(list.slice(0, 5)));
+            renderSavedAccounts();
+        }
+
+        function renderSavedAccounts() {
+            let list = [];
+            try { list = JSON.parse(localStorage.getItem(KEYS.REMEMBERED) || '[]'); } catch (e) {}
+            const section = document.getElementById('saved-accounts-section');
+            const container = document.getElementById('saved-accounts-list');
+            if (list.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+            section.classList.remove('hidden');
+            container.innerHTML = list.map(acc => `
+                <button type="button" onclick="quickSelectAccount('${acc.email}')" class="w-full text-left px-3 py-2 bg-slate-50 hover:bg-indigo-50 border border-slate-200 rounded-xl flex items-center justify-between transition">
+                    <div class="text-xs">
+                        <p class="font-bold text-slate-800">${acc.name} <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 ml-1">${acc.role}</span></p>
+                        <p class="text-slate-500">${acc.email}</p>
+                    </div>
+                    <i class="fa-solid fa-arrow-right text-slate-400 text-xs"></i>
+                </button>
+            `).join('');
+        }
+
+        function quickSelectAccount(email) {
+            const found = users.find(u => u.email === email);
+            if (found) {
+                document.getElementById('auth-email').value = found.email;
+                document.getElementById('auth-password').value = found.password;
+                loginUser(found, true);
+            }
+        }
+
+        // ============================================================
+        // VIEW SWITCHING
+        // ============================================================
+        function showAuth() {
+            document.getElementById('auth-section').classList.remove('hidden');
+            document.getElementById('dashboard-section').classList.add('hidden');
+            document.getElementById('user-info-section').classList.add('hidden');
+        }
+
+        function showDashboard() {
+            loadSharedDB(); // ទាញទិន្នន័យរួមថ្មីបំផុតជានិច្ច
+            document.getElementById('auth-section').classList.add('hidden');
+            document.getElementById('dashboard-section').classList.remove('hidden');
+            document.getElementById('user-info-section').classList.remove('hidden');
+
+            const isAdmin = currentUser.role === 'admin';
+            const badge = document.getElementById('role-badge');
+            badge.textContent = isAdmin ? 'ADMIN' : 'គ្រូមុខវិជ្ជា';
+            badge.className = isAdmin
+                ? 'text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-400 text-amber-950'
+                : 'text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-400 text-emerald-950';
+
+            document.getElementById('teacher-display-name').textContent = `${currentUser.name}${!isAdmin && currentUser.subject ? ' (' + currentUser.subject + ')' : ''}`;
+            document.getElementById('attendance-period-custom').value = currentUser.subject ? `ម៉ោងទី ១ (${currentUser.subject})` : 'ម៉ោងទី ១';
+
+            // Admin vs Teacher controls
+            document.getElementById('admin-class-controls').classList.toggle('hidden', !isAdmin);
+            document.getElementById('admin-student-actions').classList.toggle('hidden', !isAdmin);
+            document.getElementById('teacher-student-readonly-badge').classList.toggle('hidden', isAdmin);
+            document.getElementById('students-action-col-header').classList.toggle('hidden', !isAdmin);
+
+            renderClassSelector();
+            switchTab('attendance');
+        }
+
+        function switchTab(tabName) {
+            const tabs = ['attendance', 'students', 'monthly', 'trimester', 'semester', 'yearly', 'history'];
+            tabs.forEach(t => {
+                const panel = document.getElementById(`${t === 'monthly' || t === 'trimester' || t === 'semester' || t === 'yearly' ? t + '-attendance' : t}-panel`);
+                const btn = document.getElementById(`nav-tab-${t}`);
+                if (panel) panel.classList.toggle('hidden', t !== tabName);
+                if (btn) {
+                    btn.className = t === tabName
+                        ? 'px-3.5 py-2 rounded-lg bg-white text-indigo-700 shadow-sm transition'
+                        : 'px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-800 transition';
+                }
+            });
+
+            if (tabName === 'attendance') renderAttendanceTable();
+            if (tabName === 'students') renderStudentsTable();
+            if (['monthly', 'trimester', 'semester', 'yearly'].includes(tabName)) renderSummaryReport(tabName);
+            if (tabName === 'history') renderHistoryTable();
+        }
+
+        // ============================================================
+        // CLASSES & STUDENTS (SHARED FOR ALL USERS)
+        // ============================================================
+        function renderClassSelector() {
+            const sel = document.getElementById('class-selector');
+            sel.innerHTML = '';
+            if (db.classes.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = '-- មិនទាន់មានថ្នាក់ --';
+                sel.appendChild(opt);
+                currentClassId = null;
+                return;
+            }
+            if (!currentClassId || !db.classes.some(c => c.id === currentClassId)) {
+                currentClassId = db.classes[0].id;
+            }
+            db.classes.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.name;
+                if (c.id === currentClassId) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        }
+
+        function onClassChange() {
+            currentClassId = document.getElementById('class-selector').value;
+            renderAttendanceTable();
+            renderStudentsTable();
+            renderHistoryTable();
+        }
+
+        function openAddClassModal() {
+            document.getElementById('new-class-name').value = '';
+            document.getElementById('add-class-modal').classList.remove('hidden');
+            document.getElementById('add-class-modal').classList.add('flex');
+        }
+
+        function createNewClass() {
+            const name = document.getElementById('new-class-name').value.trim();
+            if (!name) return showToast('សូមបញ្ចូលឈ្មោះថ្នាក់!', 'error');
+            const id = 'class_' + Date.now();
+            db.classes.push({ id, name });
+            db.students[id] = [];
+            currentClassId = id;
+            saveSharedDB();
+            renderClassSelector();
+            closeModal('add-class-modal');
+            showToast(`បានបង្កើតថ្នាក់ "${name}"`);
+            renderAttendanceTable();
+            renderStudentsTable();
+        }
+
+        function deleteCurrentClass() {
+            if (!currentClassId) return;
+            if (!confirm('តើអ្នកពិតជាចង់លុបថ្នាក់នេះ និងទិន្នន័យពាក់ព័ន្ធមែនទេ?')) return;
+            db.classes = db.classes.filter(c => c.id !== currentClassId);
+            delete db.students[currentClassId];
+            db.attendance = db.attendance.filter(a => a.classId !== currentClassId);
+            currentClassId = db.classes[0]?.id || null;
+            saveSharedDB();
+            renderClassSelector();
+            renderAttendanceTable();
+            renderStudentsTable();
+            showToast('បានលុបថ្នាក់រួចរាល់!');
+        }
+
+        function openAddStudentModal() {
+            if (!currentClassId) return showToast('សូមបង្កើតថ្នាក់ជាមុនសិន!', 'error');
+            document.getElementById('new-student-code').value = '';
+            document.getElementById('new-student-name').value = '';
+            document.getElementById('add-student-modal').classList.remove('hidden');
+            document.getElementById('add-student-modal').classList.add('flex');
+        }
+
+        function addStudent() {
+            const code = document.getElementById('new-student-code').value.trim();
+            const name = document.getElementById('new-student-name').value.trim();
+            const gender = document.getElementById('new-student-gender').value;
+            if (!name) return showToast('សូមបញ្ចូលឈ្មោះសិស្ស!', 'error');
+            if (!db.students[currentClassId]) db.students[currentClassId] = [];
+            db.students[currentClassId].push({
+                id: 'stu_' + Date.now(),
+                code: code || `S${String(db.students[currentClassId].length + 1).padStart(3, '0')}`,
+                name,
+                gender
+            });
+            saveSharedDB();
+            closeModal('add-student-modal');
+            renderStudentsTable();
+            renderAttendanceTable();
+            showToast(`បានបន្ថែមសិស្ស "${name}"`);
+        }
+
+        function deleteStudent(stuId) {
+            if (currentUser.role !== 'admin') return;
+            if (!confirm('លុបសិស្សនេះចេញពីបញ្ជី?')) return;
+            db.students[currentClassId] = (db.students[currentClassId] || []).filter(s => s.id !== stuId);
+            saveSharedDB();
+            renderStudentsTable();
+            renderAttendanceTable();
+            showToast('បានលុបសិស្សរួចរាល់!');
+        }
+
+        function loadDemoStudents() {
+            if (!currentClassId) return showToast('សូមបង្កើតថ្នាក់ជាមុនសិន!', 'error');
+            const demo = [
+                { name: 'សុខ ដារ៉ា', gender: 'ប្រុស' },
+                { name: 'ចាន់ ស្រីនាង', gender: 'ស្រី' },
+                { name: 'កែវ វិសាល', gender: 'ប្រុស' },
+                { name: 'លី សុភា', gender: 'ស្រី' },
+                { name: 'ហេង មករា', gender: 'ប្រុស' },
+                { name: 'ពៅ រចនា', gender: 'ស្រី' },
+                { name: 'រតនា ពិសិដ្ឋ', gender: 'ប្រុស' },
+                { name: 'ស៊ុន ណារី', gender: 'ស្រី' },
+                { name: 'វ៉ាន់ ថារិទ្ធ', gender: 'ប្រុស' },
+                { name: 'ម៉ៅ កញ្ញា', gender: 'ស្រី' }
+            ];
+            if (!db.students[currentClassId]) db.students[currentClassId] = [];
+            demo.forEach((d, idx) => {
+                db.students[currentClassId].push({
+                    id: 'stu_' + Date.now() + '_' + idx,
+                    code: `S${String(db.students[currentClassId].length + 1).padStart(3, '0')}`,
+                    name: d.name,
+                    gender: d.gender
+                });
+            });
+            saveSharedDB();
+            renderStudentsTable();
+            renderAttendanceTable();
+            showToast('បានបញ្ចូលសិស្សគំរូ ១០ នាក់!');
+        }
+
+        function renderStudentsTable() {
+            const tbody = document.getElementById('students-table-body');
+            const isAdmin = currentUser?.role === 'admin';
+            const students = db.students[currentClassId] || [];
+
+            if (students.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${isAdmin ? 5 : 4}" class="py-8 text-center text-slate-400">មិនទាន់មានឈ្មោះសិស្សក្នុងថ្នាក់នេះទេ។</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = students.map((s, i) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 text-center font-bold text-slate-500">${i + 1}</td>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-600">${s.code}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${s.name}</td>
+                    <td class="py-3 px-4 text-center">${s.gender}</td>
+                    ${isAdmin ? `
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="deleteStudent('${s.id}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-bold border border-rose-200">
+                                <i class="fa-solid fa-trash"></i> លុប
+                            </button>
+                        </td>
+                    ` : ''}
+                </tr>
+            `).join('');
+        }
+
+        // ============================================================
+        // ATTENDANCE TAKING
+        // ============================================================
+        function renderAttendanceTable() {
+            const tbody = document.getElementById('attendance-table-body');
+            const date = document.getElementById('attendance-date').value;
+            const period = document.getElementById('attendance-period-custom').value.trim();
+            const cls = db.classes.find(c => c.id === currentClassId);
+            const students = db.students[currentClassId] || [];
+
+            document.getElementById('current-class-title').textContent = cls ? `បញ្ជីស្រង់វត្តមាន៖ ${cls.name}` : 'បញ្ជីស្រង់វត្តមានសិស្ស';
+            document.getElementById('attendance-status-badge').textContent = `ថ្ងៃទី៖ ${date || '-'} | ${period || '-'}`;
+
+            const existing = db.attendance.find(a => a.classId === currentClassId && a.date === date && a.period === period);
+            currentAttendanceDraft = existing ? { ...existing.records } : {};
+
+            if (students.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">មិនទាន់មានឈ្មោះសិស្សទេ។ Admin អាចបន្ថែមនៅផ្ទាំង "បញ្ជីសិស្សរួម"។</td></tr>`;
+                updateCounters();
+                return;
+            }
+
+            tbody.innerHTML = students.map((s, i) => {
+                const status = currentAttendanceDraft[s.id] || 'present';
+                currentAttendanceDraft[s.id] = status;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 text-center font-bold text-slate-500">${i + 1}</td>
+                        <td class="py-3 px-4 font-mono text-xs text-slate-600">${s.code}</td>
+                        <td class="py-3 px-4 font-bold text-slate-800">${s.name}</td>
+                        <td class="py-3 px-4 text-center">${s.gender}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex flex-wrap justify-center gap-1.5">
+                                ${statusBtn(s.id, 'present', 'វត្តមាន', status, 'emerald')}
+                                ${statusBtn(s.id, 'absent', 'អវត្តមាន', status, 'rose')}
+                                ${statusBtn(s.id, 'permission', 'សុំច្បាប់', status, 'amber')}
+                                ${statusBtn(s.id, 'late', 'មកយឺត', status, 'purple')}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            updateCounters();
+        }
+
+        function statusBtn(stuId, val, label, currentVal, color) {
+            const active = val === currentVal;
+            const map = {
+                emerald: active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50',
+                rose: active ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50',
+                amber: active ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-amber-700 border-amber-200 hover:bg-amber-50',
+                purple: active ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-purple-700 border-purple-200 hover:bg-purple-50'
+            };
+            return `<button type="button" onclick="setStudentStatus('${stuId}','${val}')" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${map[color]}">${label}</button>`;
+        }
+
+        function setStudentStatus(stuId, val) {
+            currentAttendanceDraft[stuId] = val;
+            renderAttendanceTableWithDraft();
+        }
+
+        function markAllStatus(val) {
+            const students = db.students[currentClassId] || [];
+            students.forEach(s => currentAttendanceDraft[s.id] = val);
+            renderAttendanceTableWithDraft();
+        }
+
+        function renderAttendanceTableWithDraft() {
+            const tbody = document.getElementById('attendance-table-body');
+            const students = db.students[currentClassId] || [];
+            tbody.innerHTML = students.map((s, i) => {
+                const status = currentAttendanceDraft[s.id] || 'present';
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 text-center font-bold text-slate-500">${i + 1}</td>
+                        <td class="py-3 px-4 font-mono text-xs text-slate-600">${s.code}</td>
+                        <td class="py-3 px-4 font-bold text-slate-800">${s.name}</td>
+                        <td class="py-3 px-4 text-center">${s.gender}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex flex-wrap justify-center gap-1.5">
+                                ${statusBtn(s.id, 'present', 'វត្តមាន', status, 'emerald')}
+                                ${statusBtn(s.id, 'absent', 'អវត្តមាន', status, 'rose')}
+                                ${statusBtn(s.id, 'permission', 'សុំច្បាប់', status, 'amber')}
+                                ${statusBtn(s.id, 'late', 'មកយឺត', status, 'purple')}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            updateCounters();
+        }
+
+        function updateCounters() {
+            const vals = Object.values(currentAttendanceDraft);
+            document.getElementById('count-present').textContent = vals.filter(v => v === 'present').length;
+            document.getElementById('count-absent').textContent = vals.filter(v => v === 'absent').length;
+            document.getElementById('count-permission').textContent = vals.filter(v => v === 'permission').length;
+            document.getElementById('count-late').textContent = vals.filter(v => v === 'late').length;
+        }
+
+        function saveAttendance() {
+            if (!currentClassId) return showToast('សូមជ្រើសរើសថ្នាក់ជាមុនសិន!', 'error');
+            const date = document.getElementById('attendance-date').value;
+            const period = document.getElementById('attendance-period-custom').value.trim() || 'ម៉ោងទី ១';
+            if (!date) return showToast('សូមជ្រើសរើសកាលបរិច្ឆេទ!', 'error');
+
+            const idx = db.attendance.findIndex(a => a.classId === currentClassId && a.date === date && a.period === period);
+            const record = {
+                id: idx >= 0 ? db.attendance[idx].id : 'att_' + Date.now(),
+                classId: currentClassId,
+                date,
+                period,
+                teacherEmail: currentUser.email,
+                teacherName: currentUser.name,
+                records: { ...currentAttendanceDraft }
+            };
+            if (idx >= 0) db.attendance[idx] = record;
+            else db.attendance.push(record);
+            saveSharedDB();
+            showToast('បានរក្សាទុកវត្តមានរួចរាល់!');
+        }
+
+        // ============================================================
+        // REPORTS (MONTHLY, TRIMESTER, SEMESTER, YEARLY)
+        // ============================================================
+        function getFilteredAttendance(type) {
+            const scope = document.getElementById(`${type}-scope`).value;
+            return db.attendance.filter(a => {
+                if (a.classId !== currentClassId) return false;
+                if (scope === 'mine' && a.teacherEmail !== currentUser.email) return false;
+                const [y, m] = a.date.split('-').map(Number);
+
+                if (type === 'monthly') {
+                    const pick = document.getElementById('monthly-picker').value;
+                    return a.date.startsWith(pick);
+                }
+                if (type === 'trimester') {
+                    const py = Number(document.getElementById('trimester-year-picker').value);
+                    const tri = Number(document.getElementById('trimester-select').value);
+                    if (y !== py) return false;
+                    if (tri === 1) return m >= 1 && m <= 4;
+                    if (tri === 2) return m >= 5 && m <= 8;
+                    return m >= 9 && m <= 12;
+                }
+                if (type === 'semester') {
+                    const py = Number(document.getElementById('semester-year-picker').value);
+                    const sem = Number(document.getElementById('semester-select').value);
+                    if (y !== py) return false;
+                    return sem === 1 ? (m >= 1 && m <= 6) : (m >= 7 && m <= 12);
+                }
+                if (type === 'yearly') {
+                    const py = Number(document.getElementById('yearly-year-picker').value);
+                    return y === py;
+                }
+                return false;
+            });
+        }
+
+        function renderSummaryReport(type) {
+            const tbody = document.getElementById(`${type}-table-body`);
+            const students = db.students[currentClassId] || [];
+            const records = getFilteredAttendance(type);
+
+            if (students.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">មិនទាន់មានឈ្មោះសិស្សទេ។</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = students.map((s, i) => {
+                let p = 0, ab = 0, pe = 0, l = 0;
+                records.forEach(r => {
+                    const st = r.records[s.id];
+                    if (st === 'present') p++;
+                    if (st === 'absent') ab++;
+                    if (st === 'permission') pe++;
+                    if (st === 'late') l++;
+                });
+                const total = p + ab + pe + l;
+                const pct = total > 0 ? Math.round(((p + l) / total) * 100) : 0;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 text-center font-bold text-slate-500">${i + 1}</td>
+                        <td class="py-3 px-4 font-mono text-xs text-slate-600">${s.code}</td>
+                        <td class="py-3 px-4 font-bold text-slate-800">${s.name}</td>
+                        <td class="py-3 px-4 text-center">${s.gender}</td>
+                        <td class="py-3 px-4 text-center font-bold text-emerald-700">${p}</td>
+                        <td class="py-3 px-4 text-center font-bold text-rose-700">${ab}</td>
+                        <td class="py-3 px-4 text-center font-bold text-amber-700">${pe}</td>
+                        <td class="py-3 px-4 text-center font-bold text-purple-700">${l}</td>
+                        <td class="py-3 px-4 text-center font-bold">${pct}%</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportReportCSV(type) {
+            const students = db.students[currentClassId] || [];
+            const records = getFilteredAttendance(type);
+            let csv = '\uFEFFល.រ,អត្តលេខ,ឈ្មោះសិស្ស,ភេទ,វត្តមាន,អវត្តមាន,សុំច្បាប់,មកយឺត,ភាគរយ\n';
+            students.forEach((s, i) => {
+                let p = 0, ab = 0, pe = 0, l = 0;
+                records.forEach(r => {
+                    const st = r.records[s.id];
+                    if (st === 'present') p++;
+                    if (st === 'absent') ab++;
+                    if (st === 'permission') pe++;
+                    if (st === 'late') l++;
+                });
+                const total = p + ab + pe + l;
+                const pct = total > 0 ? Math.round(((p + l) / total) * 100) : 0;
+                csv += `${i + 1},${s.code},"${s.name}",${s.gender},${p},${ab},${pe},${l},${pct}%\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `attendance_${type}_${Date.now()}.csv`;
+            a.click();
+        }
+
+        // ============================================================
+        // HISTORY
+        // ============================================================
+        function renderHistoryTable() {
+            const tbody = document.getElementById('history-table-body');
+            const list = db.attendance.filter(a => a.classId === currentClassId).sort((a, b) => b.date.localeCompare(a.date));
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">មិនទាន់មានប្រវត្តិស្រង់វត្តមានទេ។</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = list.map(item => {
+                const vals = Object.values(item.records);
+                const p = vals.filter(v => v === 'present').length;
+                const ab = vals.filter(v => v === 'absent').length;
+                const pe = vals.filter(v => v === 'permission').length;
+                const l = vals.filter(v => v === 'late').length;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 font-bold">${item.date}</td>
+                        <td class="py-3 px-4">${item.period}</td>
+                        <td class="py-3 px-4 text-xs text-slate-600">${item.teacherName}</td>
+                        <td class="py-3 px-4 text-center text-xs font-bold">
+                            <span class="text-emerald-700">${p}</span> / <span class="text-rose-700">${ab}</span> / <span class="text-amber-700">${pe}</span> / <span class="text-purple-700">${l}</span>
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="openHistoryRecord('${item.date}','${item.period.replace(/'/g, "\\'")}')" class="px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg text-xs font-bold border border-indigo-200">បើកកែ</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openHistoryRecord(date, period) {
+            document.getElementById('attendance-date').value = date;
+            document.getElementById('attendance-period-custom').value = period;
+            switchTab('attendance');
+        }
+
+        // ============================================================
+        // BACKUP / IMPORT JSON
+        // ============================================================
+        function openBackupModal() {
+            document.getElementById('backup-modal').classList.remove('hidden');
+            document.getElementById('backup-modal').classList.add('flex');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            document.getElementById(id).classList.remove('flex');
+        }
+
+        function exportBackupJSON() {
+            const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `attendance_shared_backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            showToast('បានទាញយក File Backup!');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.classes && parsed.students) {
+                        db = parsed;
+                        saveSharedDB();
+                        renderClassSelector();
+                        renderAttendanceTable();
+                        renderStudentsTable();
+                        closeModal('backup-modal');
+                        showToast('បាននាំចូលទិន្នន័យរួមដោយជោគជ័យ!');
+                    } else {
+                        showToast('ទម្រង់ File JSON មិនត្រឹមត្រូវ!', 'error');
+                    }
+                } catch (err) {
+                    showToast('មិនអាចអាន File JSON បានទេ!', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Start App
+        initApp();
+    </script>
+</body>
+</html>
